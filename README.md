@@ -1,26 +1,24 @@
 # ForxFuel
 
-**ForxFuel** is a crypto-native creator tipping platform. Creators sign in with GitHub, customize their public `/tip/<username>` page, and accept tips across EVM networks and Solana with on-chain verification and live USD conversion.
+**ForxFuel** is a crypto-native creator tipping platform. Creators sign in with GitHub, customize their public `/tip/<username>` page, and accept peer-to-peer crypto tips with on-chain verification and live USD conversion.
 
-## Features
+Live at **[forx-fuel.pages.dev](https://forx-fuel.pages.dev)**
 
-- **One-Click GitHub OAuth** — Instant creator onboarding with signed HTTP-only sessions.
-- **Custom Profile Studio** — Full layout control (Centered, Split, Bento, Minimal), custom backgrounds (solid, gradient, mesh, image), glassmorphism & typography controls, modular reorderable blocks, and scoped custom CSS.
-- **Multi-Wallet Tipping** — Supports **Rabby**, **Trust Wallet**, **MetaMask**, and **Phantom** via EIP-6963 and injected providers.
-- **Manual Fallback & On-Chain Verification** — If no wallet extension is detected, supporters can send to the creator's EVM or Solana address directly and submit the transaction hash.
-- **Live USD Conversion** — Every verified native or stablecoin tip (ETH, SOL, BNB, POL, USDC, USDT) is converted to USD using live market prices and recorded in Neon Postgres.
+## Highlights
 
-## Tech Stack
+- **One-Click GitHub Sign-In** — Claim your `/tip/<username>` page in seconds.
+- **Full Profile Studio** — Choose from Centered, Split, Bento, or Minimal layouts; customize backgrounds, glassmorphism, fonts, colors, modular blocks, and scoped custom CSS with a live preview.
+- **Multi-Wallet & Multi-Token Support** — Tip directly via **Rabby**, **Trust Wallet**, **MetaMask**, or **Phantom** across native coins and major stablecoins (`USDC`, `USDT`).
+- **Direct Address + Tx Verification** — No wallet extension? Copy the creator's address, send from any wallet, and paste the transaction hash for instant on-chain verification and USD conversion.
+- **Zero Platform Cut** — Tips go 100% peer-to-peer to the creator's wallet.
 
-- **Frontend:** React 19, Vite, TypeScript, Tailwind CSS
-- **Backend:** Cloudflare Pages Functions
-- **Database:** Neon Postgres (`@neondatabase/serverless`)
-- **Supported Networks:** Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Smart Chain, Solana, Algorand, Bitcoin
+## Supported Networks
 
-## Deployment
+- **EVM:** Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Smart Chain
+- **Non-EVM:** Solana, Algorand, Bitcoin
 
-1. **Create a Neon Database** and run [`db/schema.sql`](db/schema.sql).
-2. **Create a GitHub OAuth App** with callback URL `https://forx-fuel.pages.dev/api/auth/callback`.
-3. **Deploy to Cloudflare Pages** with build command `npm run build` and output directory `dist`.
-4. **Configure Environment Variables** in Cloudflare Pages (`DATABASE_URL`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `SESSION_SECRET`, `APP_URL`).
+## Built With
 
+- React 19, Vite, TypeScript, Tailwind CSS
+- Cloudflare Pages & Pages Functions
+- Neon Postgres
