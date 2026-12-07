@@ -7,6 +7,9 @@ series: Building ForxFuel
 cover_image: https://raw.githubusercontent.com/QuantumTechCoder/forx-fuel/main/devto/images/cover.png
 ---
 
+> 🌐 **Live App:** [forx-fuel.pages.dev](https://forx-fuel.pages.dev)  
+> 💻 **GitHub Repo:** [github.com/QuantumTechCoder/forx-fuel](https://github.com/QuantumTechCoder/forx-fuel) — **If you find this project useful, please leave a ⭐ on GitHub!**
+
 In **Part 1**, we built **ForxFuel** so anyone with a crypto wallet can tip creators directly — no PayPal or credit cards required, and **0% platform fees**! ⚡
 
 Once EVM and Solana tipping went live, two huge requests popped up right away:

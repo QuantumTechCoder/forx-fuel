@@ -7,6 +7,9 @@ series: Building ForxFuel
 cover_image: https://raw.githubusercontent.com/QuantumTechCoder/forx-fuel/main/devto/images/cover.png
 ---
 
+> 🌐 **Live App:** [forx-fuel.pages.dev](https://forx-fuel.pages.dev)  
+> 💻 **GitHub Repo:** [github.com/QuantumTechCoder/forx-fuel](https://github.com/QuantumTechCoder/forx-fuel) — **Support the project by leaving a ⭐ on the repo!**
+
 Shipping to production always finds the edge cases local dev hides! 😅 Right after wiring up our Cloudflare Pages secrets and testing one-click GitHub OAuth on `forx-fuel.pages.dev`, `/api/auth/callback` hit **Cloudflare Error 1101: Worker threw exception**. 💥
 
 ---

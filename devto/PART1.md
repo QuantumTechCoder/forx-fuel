@@ -7,6 +7,9 @@ series: Building ForxFuel
 cover_image: https://raw.githubusercontent.com/QuantumTechCoder/forx-fuel/main/devto/images/cover.png
 ---
 
+> 🌐 **Live App:** [forx-fuel.pages.dev](https://forx-fuel.pages.dev)  
+> 💻 **GitHub Repo:** [github.com/QuantumTechCoder/forx-fuel](https://github.com/QuantumTechCoder/forx-fuel) — **If you like what we're building, drop a ⭐ on the repo!**
+
 Ever wanted to tip an awesome creator? 🙌
 
 You visit their donation page, only to discover that they only accept tips through Ko-fi, PayPal, credit cards, or other traditional payment methods. 💳
