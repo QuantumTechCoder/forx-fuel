@@ -23,3 +23,4 @@
 2. **Create a GitHub OAuth App** with callback URL `https://forx-fuel.pages.dev/api/auth/callback`.
 3. **Deploy to Cloudflare Pages** with build command `npm run build` and output directory `dist`.
 4. **Configure Environment Variables** in Cloudflare Pages (`DATABASE_URL`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `SESSION_SECRET`, `APP_URL`).
+
