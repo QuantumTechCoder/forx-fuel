@@ -9,9 +9,17 @@ export interface WalletOption {
   label: string;
   supportsEvm: boolean;
   supportsSolana: boolean;
+  supportsBitcoin: boolean;
   installed: boolean;
   evmProvider?: Eip1193Provider;
   solanaProvider?: SolanaProvider;
+  bitcoinProvider?: BitcoinProvider;
+}
+
+export interface BitcoinProvider {
+  request?: (args: { method: string; params?: unknown }) => Promise<unknown>;
+  requestAccounts?: () => Promise<string[]>;
+  sendBitcoin?: (toAddress: string, satoshis: number) => Promise<string>;
 }
 
 export interface Eip1193Provider {
@@ -60,8 +68,15 @@ export function discoverWallets(): Promise<WalletOption[]> {
       const win = window as unknown as {
         ethereum?: Eip1193Provider;
         rabby?: Eip1193Provider;
-        trustwallet?: Eip1193Provider;
-        phantom?: { ethereum?: Eip1193Provider; solana?: SolanaProvider };
+        trustwallet?: Eip1193Provider & {
+          solana?: SolanaProvider;
+          bitcoin?: BitcoinProvider;
+        };
+        phantom?: {
+          ethereum?: Eip1193Provider;
+          solana?: SolanaProvider;
+          bitcoin?: BitcoinProvider;
+        };
         solana?: SolanaProvider;
       };
 
@@ -109,7 +124,11 @@ export function discoverWallets(): Promise<WalletOption[]> {
       const phantomSolana =
         win.phantom?.solana || (win.solana?.isPhantom ? win.solana : undefined);
 
-      const trustSolana = win.solana?.isTrust ? win.solana : undefined;
+      const trustSolana =
+        win.trustwallet?.solana || (win.solana?.isTrust ? win.solana : undefined);
+
+      const trustBitcoin = win.trustwallet?.bitcoin;
+      const phantomBitcoin = win.phantom?.bitcoin;
 
       const options: WalletOption[] = [
         {
@@ -118,6 +137,7 @@ export function discoverWallets(): Promise<WalletOption[]> {
           label: 'Tip with Rabby',
           supportsEvm: true,
           supportsSolana: false,
+          supportsBitcoin: false,
           installed: Boolean(rabbyEvm),
           evmProvider: rabbyEvm,
         },
@@ -127,9 +147,11 @@ export function discoverWallets(): Promise<WalletOption[]> {
           label: 'Tip with Trust',
           supportsEvm: true,
           supportsSolana: Boolean(trustSolana),
-          installed: Boolean(trustEvm || trustSolana),
+          supportsBitcoin: Boolean(trustBitcoin),
+          installed: Boolean(trustEvm || trustSolana || trustBitcoin),
           evmProvider: trustEvm,
           solanaProvider: trustSolana,
+          bitcoinProvider: trustBitcoin,
         },
         {
           id: 'metamask',
@@ -137,6 +159,7 @@ export function discoverWallets(): Promise<WalletOption[]> {
           label: 'Tip with MetaMask',
           supportsEvm: true,
           supportsSolana: false,
+          supportsBitcoin: false,
           installed: Boolean(metamaskEvm),
           evmProvider: metamaskEvm,
         },
@@ -146,9 +169,11 @@ export function discoverWallets(): Promise<WalletOption[]> {
           label: 'Tip with Phantom',
           supportsEvm: Boolean(phantomEvm),
           supportsSolana: Boolean(phantomSolana),
-          installed: Boolean(phantomEvm || phantomSolana),
+          supportsBitcoin: Boolean(phantomBitcoin),
+          installed: Boolean(phantomEvm || phantomSolana || phantomBitcoin),
           evmProvider: phantomEvm,
           solanaProvider: phantomSolana,
+          bitcoinProvider: phantomBitcoin,
         },
       ];
 
@@ -256,4 +281,39 @@ export async function sendSolanaTip(params: {
 
   const { signature } = await provider.signAndSendTransaction(tx);
   return signature;
+}
+
+export async function sendBitcoinTip(params: {
+  provider: BitcoinProvider;
+  toAddress: string;
+  amountBtc: string;
+}): Promise<string> {
+  const { provider, toAddress, amountBtc } = params;
+  const satoshis = Math.round(parseFloat(amountBtc) * 100_000_000);
+  if (!Number.isFinite(satoshis) || satoshis <= 0) {
+    throw new Error('Invalid BTC amount');
+  }
+
+  if (provider.requestAccounts) {
+    await provider.requestAccounts();
+  } else if (provider.request) {
+    await provider.request({ method: 'requestAccounts' });
+  }
+
+  if (provider.sendBitcoin) {
+    return provider.sendBitcoin(toAddress, satoshis);
+  }
+
+  if (provider.request) {
+    const res = await provider.request({
+      method: 'sendTransfer',
+      params: { recipients: [{ address: toAddress, amount: satoshis }] },
+    });
+    if (typeof res === 'string') return res;
+    if (res && typeof res === 'object' && 'txid' in res) {
+      return String((res as { txid: string }).txid);
+    }
+  }
+
+  throw new Error('This wallet extension does not support direct BTC dApp transfers. Please send manually below.');
 }

@@ -12,6 +12,7 @@ import {
 import { CHAIN_LIST, CHAIN_MAP } from '../lib/chains';
 import {
   discoverWallets,
+  sendBitcoinTip,
   sendEvmNativeTip,
   sendSolanaTip,
   type WalletOption,
@@ -149,12 +150,18 @@ export const TipModal: React.FC<TipModalProps> = ({
       ? (usdValue / nativePrice).toFixed(chainMeta.kind === 'bitcoin' ? 8 : 6).replace(/\.?0+$/, '')
       : '';
 
-  const supportsBrowserWallets = chainMeta.kind === 'evm' || chainMeta.kind === 'solana';
+  const supportsBrowserWallets =
+    chainMeta.kind === 'evm' ||
+    chainMeta.kind === 'solana' ||
+    chainMeta.kind === 'bitcoin';
   const hasAnyInstalledWallet =
     supportsBrowserWallets &&
-    wallets.some((w) =>
-      chainMeta.kind === 'evm' ? Boolean(w.evmProvider) : Boolean(w.solanaProvider)
-    );
+    wallets.some((w) => {
+      if (chainMeta.kind === 'evm') return Boolean(w.evmProvider);
+      if (chainMeta.kind === 'solana') return Boolean(w.solanaProvider);
+      if (chainMeta.kind === 'bitcoin') return Boolean(w.bitcoinProvider);
+      return false;
+    });
 
   const verifyTxOnBackend = async (txHash: string, chain: SupportedChain) => {
     setStatusText('Verifying transaction on-chain & converting to USD...');
@@ -232,7 +239,7 @@ export const TipModal: React.FC<TipModalProps> = ({
           toAddress: recipientAddress,
           amount: estimatedNativeAmount,
         });
-      } else {
+      } else if (chainMeta.kind === 'solana') {
         if (!wallet.solanaProvider) {
           throw new Error(`${wallet.name} Solana provider not detected`);
         }
@@ -242,6 +249,17 @@ export const TipModal: React.FC<TipModalProps> = ({
           toAddress: recipientAddress,
           amountSol: estimatedNativeAmount,
         });
+      } else if (chainMeta.kind === 'bitcoin') {
+        if (!wallet.bitcoinProvider) {
+          throw new Error(`${wallet.name} Bitcoin provider not detected`);
+        }
+        txHash = await sendBitcoinTip({
+          provider: wallet.bitcoinProvider,
+          toAddress: recipientAddress,
+          amountBtc: estimatedNativeAmount,
+        });
+      } else {
+        throw new Error(`Direct extension tipping is not supported on ${chainMeta.name}.`);
       }
 
       await verifyTxOnBackend(txHash, selectedChain);
@@ -449,7 +467,11 @@ export const TipModal: React.FC<TipModalProps> = ({
                         const usable =
                           chainMeta.kind === 'evm'
                             ? Boolean(w.evmProvider)
-                            : Boolean(w.solanaProvider);
+                            : chainMeta.kind === 'solana'
+                            ? Boolean(w.solanaProvider)
+                            : chainMeta.kind === 'bitcoin'
+                            ? Boolean(w.bitcoinProvider)
+                            : false;
                         return (
                           <button
                             key={w.id}
