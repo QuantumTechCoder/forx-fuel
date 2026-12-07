@@ -21,20 +21,41 @@ function formatUnits(raw: bigint, decimals: number): number {
   return parseFloat(`${whole.toString()}.${fracStr}`);
 }
 
-async function rpcCall<T>(rpcUrl: string, method: string, params: unknown[]): Promise<T> {
-  const res = await fetch(rpcUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
-  });
-  if (!res.ok) {
-    throw new Error(`RPC HTTP error (${res.status})`);
+async function rpcCall<T>(
+  rpcUrls: string | string[],
+  method: string,
+  params: unknown[]
+): Promise<T> {
+  const urls = Array.isArray(rpcUrls) ? rpcUrls : [rpcUrls];
+  let lastError: Error | null = null;
+
+  for (const rpcUrl of urls) {
+    try {
+      const res = await fetch(rpcUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'User-Agent': 'ForxFuel/1.0',
+        },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+      });
+      if (!res.ok) {
+        lastError = new Error(`RPC HTTP error (${res.status})`);
+        continue;
+      }
+      const data = (await res.json()) as { result?: T; error?: { message?: string } };
+      if (data.error) {
+        lastError = new Error(data.error.message || 'RPC returned an error');
+        continue;
+      }
+      return data.result as T;
+    } catch (err) {
+      lastError = err instanceof Error ? err : new Error('RPC fetch failed');
+    }
   }
-  const data = (await res.json()) as { result?: T; error?: { message?: string } };
-  if (data.error) {
-    throw new Error(data.error.message || 'RPC returned an error');
-  }
-  return data.result as T;
+
+  throw lastError || new Error('All RPC endpoints failed');
 }
 
 export async function fetchUsdPrice(llamaId: string, coingeckoId?: string): Promise<number> {
@@ -102,9 +123,10 @@ async function verifyEvmTip(
     throw new Error('Creator has not configured a valid EVM payout address');
   }
 
+  const endpoints = chainCfg.rpcUrls && chainCfg.rpcUrls.length > 0 ? chainCfg.rpcUrls : [chainCfg.rpcUrl];
   const [tx, receipt] = await Promise.all([
-    rpcCall<EvmTx | null>(chainCfg.rpcUrl, 'eth_getTransactionByHash', [txHash]),
-    rpcCall<EvmReceipt | null>(chainCfg.rpcUrl, 'eth_getTransactionReceipt', [txHash]),
+    rpcCall<EvmTx | null>(endpoints, 'eth_getTransactionByHash', [txHash]),
+    rpcCall<EvmReceipt | null>(endpoints, 'eth_getTransactionReceipt', [txHash]),
   ]);
 
   if (!tx || !receipt) {

@@ -68,6 +68,7 @@ export const TipModal: React.FC<TipModalProps> = ({
   const [walletsLoaded, setWalletsLoaded] = useState(false);
   const [manualMode, setManualMode] = useState(false);
   const [manualTxHash, setManualTxHash] = useState('');
+  const [pendingTxHash, setPendingTxHash] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [statusText, setStatusText] = useState<string | null>(null);
   const [errorText, setErrorText] = useState<string | null>(null);
@@ -79,6 +80,7 @@ export const TipModal: React.FC<TipModalProps> = ({
     setErrorText(null);
     setStatusText(null);
     setManualTxHash('');
+    setPendingTxHash(null);
 
     if (availableChains.length > 0) {
       const firstId = availableChains[0].id;
@@ -175,14 +177,19 @@ export const TipModal: React.FC<TipModalProps> = ({
     });
 
   const verifyTxOnBackend = async (txHash: string, chain: SupportedChain) => {
-    setStatusText('Verifying transaction on-chain & converting to USD...');
+    setPendingTxHash(txHash);
+    setManualTxHash(txHash);
+    setStatusText('Waiting for on-chain confirmation & converting to USD...');
     setErrorText(null);
 
-    // Retry briefly for fresh transactions still propagating to public RPC
+    // Poll up to ~3 minutes for slow-mode gas transfers to confirm
     let lastError = 'Verification failed';
-    for (let attempt = 0; attempt < 4; attempt++) {
+    for (let attempt = 0; attempt < 45; attempt++) {
       if (attempt > 0) {
-        await new Promise((r) => setTimeout(r, 2500));
+        setStatusText(
+          `Waiting for on-chain confirmation (check ${attempt + 1}/45)... Slow gas transfers can take 1–3 mins.`
+        );
+        await new Promise((r) => setTimeout(r, 4000));
       }
       try {
         const res = await fetch('/api/tips/verify', {
@@ -616,9 +623,24 @@ export const TipModal: React.FC<TipModalProps> = ({
                 )}
 
                 {statusText && (
-                  <div className="flex items-center gap-2.5 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-300">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>{statusText}</span>
+                  <div className="space-y-1.5 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-300">
+                    <div className="flex items-center gap-2.5">
+                      <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                      <span>{statusText}</span>
+                    </div>
+                    {pendingTxHash && (
+                      <div className="flex items-center justify-between gap-2 pl-6 font-mono text-[11px] text-emerald-200/80">
+                        <span className="truncate">Tx: {pendingTxHash}</span>
+                        <a
+                          href={`${chainMeta.explorerTxBase}${pendingTxHash}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex shrink-0 items-center gap-1 underline hover:text-white"
+                        >
+                          Explorer <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </div>
+                    )}
                   </div>
                 )}
 

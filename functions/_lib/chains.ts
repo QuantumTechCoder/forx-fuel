@@ -13,6 +13,7 @@ export interface ChainConfig {
   kind: 'evm' | 'solana' | 'algorand' | 'bitcoin';
   chainId?: number;
   rpcUrl: string;
+  rpcUrls?: string[];
   explorerTxBase: string;
   nativeSymbol: string;
   nativeDecimals: number;
@@ -27,7 +28,12 @@ export const CHAINS: Record<SupportedChain, ChainConfig> = {
     name: 'Ethereum',
     kind: 'evm',
     chainId: 1,
-    rpcUrl: 'https://ethereum-rpc.publicnode.com',
+    rpcUrl: 'https://eth.llamarpc.com',
+    rpcUrls: [
+      'https://eth.llamarpc.com',
+      'https://1rpc.io/eth',
+      'https://cloudflare-eth.com',
+    ],
     explorerTxBase: 'https://etherscan.io/tx/',
     nativeSymbol: 'ETH',
     nativeDecimals: 18,
@@ -53,7 +59,12 @@ export const CHAINS: Record<SupportedChain, ChainConfig> = {
     name: 'Base',
     kind: 'evm',
     chainId: 8453,
-    rpcUrl: 'https://base-rpc.publicnode.com',
+    rpcUrl: 'https://mainnet.base.org',
+    rpcUrls: [
+      'https://mainnet.base.org',
+      'https://1rpc.io/base',
+      'https://base.llamarpc.com',
+    ],
     explorerTxBase: 'https://basescan.org/tx/',
     nativeSymbol: 'ETH',
     nativeDecimals: 18,
@@ -73,7 +84,12 @@ export const CHAINS: Record<SupportedChain, ChainConfig> = {
     name: 'Arbitrum',
     kind: 'evm',
     chainId: 42161,
-    rpcUrl: 'https://arbitrum-one-rpc.publicnode.com',
+    rpcUrl: 'https://arb1.arbitrum.io/rpc',
+    rpcUrls: [
+      'https://arb1.arbitrum.io/rpc',
+      'https://1rpc.io/arb',
+      'https://arbitrum.llamarpc.com',
+    ],
     explorerTxBase: 'https://arbiscan.io/tx/',
     nativeSymbol: 'ETH',
     nativeDecimals: 18,
@@ -99,7 +115,12 @@ export const CHAINS: Record<SupportedChain, ChainConfig> = {
     name: 'Optimism',
     kind: 'evm',
     chainId: 10,
-    rpcUrl: 'https://optimism-rpc.publicnode.com',
+    rpcUrl: 'https://mainnet.optimism.io',
+    rpcUrls: [
+      'https://mainnet.optimism.io',
+      'https://1rpc.io/op',
+      'https://optimism.llamarpc.com',
+    ],
     explorerTxBase: 'https://optimistic.etherscan.io/tx/',
     nativeSymbol: 'ETH',
     nativeDecimals: 18,
@@ -119,7 +140,12 @@ export const CHAINS: Record<SupportedChain, ChainConfig> = {
     name: 'Polygon',
     kind: 'evm',
     chainId: 137,
-    rpcUrl: 'https://polygon-bor-rpc.publicnode.com',
+    rpcUrl: 'https://polygon-rpc.com',
+    rpcUrls: [
+      'https://polygon-rpc.com',
+      'https://1rpc.io/matic',
+      'https://polygon.llamarpc.com',
+    ],
     explorerTxBase: 'https://polygonscan.com/tx/',
     nativeSymbol: 'POL',
     nativeDecimals: 18,
@@ -145,7 +171,12 @@ export const CHAINS: Record<SupportedChain, ChainConfig> = {
     name: 'BNB Chain',
     kind: 'evm',
     chainId: 56,
-    rpcUrl: 'https://bsc-rpc.publicnode.com',
+    rpcUrl: 'https://bsc-dataseed.binance.org',
+    rpcUrls: [
+      'https://bsc-dataseed.binance.org',
+      'https://1rpc.io/bnb',
+      'https://bsc.llamarpc.com',
+    ],
     explorerTxBase: 'https://bscscan.com/tx/',
     nativeSymbol: 'BNB',
     nativeDecimals: 18,
