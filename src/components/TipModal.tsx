@@ -72,16 +72,48 @@ export const TipModal: React.FC<TipModalProps> = ({
     setStatusText(null);
     setManualTxHash('');
 
-    if (availableChains.length > 0 && !availableChains.some((c) => c.id === selectedChain)) {
+    if (availableChains.length > 0) {
       setSelectedChain(availableChains[0].id);
     }
 
-    fetch('/api/prices')
-      .then((r) => r.json())
-      .then((d: { prices?: Record<string, number> }) => {
-        if (d.prices) setPrices(d.prices);
-      })
-      .catch(() => {});
+    const loadPrices = async () => {
+      try {
+        const res = await fetch('/api/prices');
+        if (res.ok) {
+          const d = (await res.json()) as { prices?: Record<string, number> };
+          if (d.prices && (d.prices.ETH > 0 || d.prices.SOL > 0)) {
+            setPrices(d.prices);
+            return;
+          }
+        }
+      } catch {
+        // Fallback to direct DeFiLlama feed
+      }
+
+      try {
+        const llamaRes = await fetch(
+          'https://coins.llama.fi/prices/current/coingecko:ethereum,coingecko:solana,coingecko:binancecoin,coingecko:polygon-ecosystem-token,coingecko:usd-coin,coingecko:tether'
+        );
+        if (llamaRes.ok) {
+          const data = (await llamaRes.json()) as {
+            coins?: Record<string, { price?: number }>;
+          };
+          const c = data.coins || {};
+          setPrices({
+            ETH: c['coingecko:ethereum']?.price ?? 0,
+            SOL: c['coingecko:solana']?.price ?? 0,
+            BNB: c['coingecko:binancecoin']?.price ?? 0,
+            POL: c['coingecko:polygon-ecosystem-token']?.price ?? 0,
+            USDC: c['coingecko:usd-coin']?.price ?? 1,
+            USDT: c['coingecko:tether']?.price ?? 1,
+          });
+        }
+      } catch {
+        // ignore
+      }
+    };
+
+    loadPrices();
 
     discoverWallets().then((found) => {
       setWallets(found);
@@ -91,7 +123,7 @@ export const TipModal: React.FC<TipModalProps> = ({
         setManualMode(true);
       }
     });
-  }, [isOpen, availableChains, selectedChain]);
+  }, [isOpen, availableChains]);
 
   if (!isOpen) return null;
 
@@ -120,26 +152,40 @@ export const TipModal: React.FC<TipModalProps> = ({
       if (attempt > 0) {
         await new Promise((r) => setTimeout(r, 2500));
       }
-      const res = await fetch('/api/tips/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: profile.username,
-          txHash,
-          chain,
-          senderName: senderName.trim(),
-          message: message.trim(),
-        }),
-      });
-      const data = (await res.json()) as VerifiedSuccess & { error?: string };
-      if (res.ok) {
-        setStatusText(null);
-        setSuccess(data);
-        onTipSuccess?.();
-        return;
-      }
-      lastError = data.error || lastError;
-      if (!lastError.toLowerCase().includes('not found') && !lastError.toLowerCase().includes('pending')) {
+      try {
+        const res = await fetch('/api/tips/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: profile.username,
+            txHash,
+            chain,
+            senderName: senderName.trim(),
+            message: message.trim(),
+          }),
+        });
+        let data: (Partial<VerifiedSuccess> & { error?: string }) | null = null;
+        try {
+          data = (await res.json()) as Partial<VerifiedSuccess> & { error?: string };
+        } catch {
+          data = null;
+        }
+        if (res.ok && data && typeof data.usdAmount === 'number') {
+          setStatusText(null);
+          setSuccess(data as VerifiedSuccess);
+          onTipSuccess?.();
+          return;
+        }
+        lastError =
+          data?.error ||
+          (res.status >= 500
+            ? 'Verification server is unavailable. Start Cloudflare Pages Functions or deploy to verify on-chain.'
+            : lastError);
+        if (!lastError.toLowerCase().includes('not found') && !lastError.toLowerCase().includes('pending')) {
+          break;
+        }
+      } catch {
+        lastError = 'Network error while contacting verification API.';
         break;
       }
     }
@@ -307,11 +353,15 @@ export const TipModal: React.FC<TipModalProps> = ({
                     <label className="text-xs font-medium uppercase tracking-wider text-zinc-400">
                       Amount (USD)
                     </label>
-                    {estimatedNativeAmount && (
+                    {estimatedNativeAmount ? (
                       <span className="font-mono text-xs text-emerald-400">
                         ≈ {estimatedNativeAmount} {chainMeta.nativeSymbol}
                       </span>
-                    )}
+                    ) : usdValue > 0 ? (
+                      <span className="font-mono text-xs text-zinc-500">
+                        Fetching {chainMeta.nativeSymbol} rate...
+                      </span>
+                    ) : null}
                   </div>
                   <div className="mb-2 flex gap-2">
                     {(profile.theme.tipPresetsUsd || [5, 15, 50]).map((preset) => (
@@ -392,18 +442,18 @@ export const TipModal: React.FC<TipModalProps> = ({
                             type="button"
                             disabled={!usable || Boolean(statusText)}
                             onClick={() => handleWalletTip(w)}
-                            className={`flex items-center justify-between rounded-2xl border px-3.5 py-3 text-left text-sm font-semibold transition ${
+                            className={`flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-3 text-left text-sm font-semibold transition ${
                               usable
                                 ? 'border-white/15 bg-white/5 text-white hover:border-emerald-500/60 hover:bg-emerald-500/10'
                                 : 'cursor-not-allowed border-white/5 bg-white/[0.02] text-zinc-600'
                             }`}
                           >
-                            <span className="flex items-center gap-2">
-                              <Wallet className="h-4 w-4 text-emerald-400" />
-                              {w.label}
+                            <span className="flex min-w-0 items-center gap-2">
+                              <Wallet className="h-4 w-4 shrink-0 text-emerald-400" />
+                              <span className="truncate">{w.label}</span>
                             </span>
                             {!usable && (
-                              <span className="text-[10px] font-normal text-zinc-600">
+                              <span className="shrink-0 rounded-md bg-white/5 px-1.5 py-0.5 text-[10px] font-medium text-zinc-500">
                                 Not found
                               </span>
                             )}

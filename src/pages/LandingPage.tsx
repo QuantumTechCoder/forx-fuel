@@ -118,7 +118,7 @@ export const LandingPage: React.FC = () => {
             <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-6xl sm:leading-[1.08]">
               Fuel your work with{' '}
               <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">
-                on-chain tips
+                <span className="whitespace-nowrap">on-chain</span> tips
               </span>
               .
             </h1>
