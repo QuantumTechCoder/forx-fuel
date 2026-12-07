@@ -14,7 +14,7 @@ You visit their donation page, only to discover that they only accept tips throu
 But what if you **only have a crypto wallet**? 🦊  
 What if you'd rather send a few dollars in crypto **directly**? ⚡
 
-Well, that's **exact** problem **[ForxFuel](https://forx-fuel.pages.dev)** solves — alongside **0% platform fees**! 💎
+Well, that's **the exact** problem **[ForxFuel](https://forx-fuel.pages.dev)** solves — alongside **0% platform fees**! 💎
 
 ![ForxFuel Landing Page and Live Preview Card](https://raw.githubusercontent.com/QuantumTechCoder/forx-fuel/main/devto/images/part1-landing-hero.png)
 
