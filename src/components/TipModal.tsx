@@ -13,6 +13,7 @@ import { CHAIN_LIST, CHAIN_MAP } from '../lib/chains';
 import {
   discoverWallets,
   sendBitcoinTip,
+  sendEvmErc20Tip,
   sendEvmNativeTip,
   sendSolanaTip,
   type WalletOption,
@@ -54,6 +55,9 @@ export const TipModal: React.FC<TipModalProps> = ({
   const [selectedChain, setSelectedChain] = useState<SupportedChain>(
     availableChains[0]?.id || 'base'
   );
+  const [selectedTokenSymbol, setSelectedTokenSymbol] = useState<string>(
+    CHAIN_MAP[availableChains[0]?.id || 'base'].nativeSymbol
+  );
   const [usdInput, setUsdInput] = useState<string>(
     String(profile.theme.tipPresetsUsd?.[1] ?? 15)
   );
@@ -77,7 +81,9 @@ export const TipModal: React.FC<TipModalProps> = ({
     setManualTxHash('');
 
     if (availableChains.length > 0) {
-      setSelectedChain(availableChains[0].id);
+      const firstId = availableChains[0].id;
+      setSelectedChain(firstId);
+      setSelectedTokenSymbol(CHAIN_MAP[firstId].nativeSymbol);
     }
 
     const loadPrices = async () => {
@@ -134,6 +140,9 @@ export const TipModal: React.FC<TipModalProps> = ({
   if (!isOpen) return null;
 
   const chainMeta = CHAIN_MAP[selectedChain];
+  const selectedToken =
+    chainMeta.tokens.find((t) => t.symbol === selectedTokenSymbol) || chainMeta.tokens[0];
+
   const recipientAddress =
     chainMeta.kind === 'evm'
       ? profile.evmAddress
@@ -144,10 +153,12 @@ export const TipModal: React.FC<TipModalProps> = ({
       : profile.btcAddress || '';
 
   const usdValue = parseFloat(usdInput) || 0;
-  const nativePrice = prices[chainMeta.nativeSymbol] || 0;
-  const estimatedNativeAmount =
-    nativePrice > 0 && usdValue > 0
-      ? (usdValue / nativePrice).toFixed(chainMeta.kind === 'bitcoin' ? 8 : 6).replace(/\.?0+$/, '')
+  const tokenPrice = prices[selectedToken.symbol] || 0;
+  const estimatedTokenAmount =
+    tokenPrice > 0 && usdValue > 0
+      ? (usdValue / tokenPrice)
+          .toFixed(selectedToken.symbol === 'BTC' ? 8 : selectedToken.isNative ? 6 : 2)
+          .replace(/\.?0+$/, '')
       : '';
 
   const supportsBrowserWallets =
@@ -221,7 +232,7 @@ export const TipModal: React.FC<TipModalProps> = ({
       setErrorText(`@${profile.username} hasn't set a ${chainMeta.name} address yet.`);
       return;
     }
-    if (!estimatedNativeAmount || parseFloat(estimatedNativeAmount) <= 0) {
+    if (!estimatedTokenAmount || parseFloat(estimatedTokenAmount) <= 0) {
       setErrorText('Enter a valid USD amount (or wait for live price feed).');
       return;
     }
@@ -233,21 +244,35 @@ export const TipModal: React.FC<TipModalProps> = ({
         if (!wallet.evmProvider) {
           throw new Error(`${wallet.name} EVM provider not detected`);
         }
-        txHash = await sendEvmNativeTip({
-          provider: wallet.evmProvider,
-          chain: chainMeta,
-          toAddress: recipientAddress,
-          amount: estimatedNativeAmount,
-        });
+        if (selectedToken.isNative || !selectedToken.address) {
+          txHash = await sendEvmNativeTip({
+            provider: wallet.evmProvider,
+            chain: chainMeta,
+            toAddress: recipientAddress,
+            amount: estimatedTokenAmount,
+          });
+        } else {
+          txHash = await sendEvmErc20Tip({
+            provider: wallet.evmProvider,
+            chain: chainMeta,
+            tokenAddress: selectedToken.address,
+            tokenDecimals: selectedToken.decimals,
+            toAddress: recipientAddress,
+            amount: estimatedTokenAmount,
+          });
+        }
       } else if (chainMeta.kind === 'solana') {
         if (!wallet.solanaProvider) {
           throw new Error(`${wallet.name} Solana provider not detected`);
+        }
+        if (!selectedToken.isNative) {
+          throw new Error(`For ${selectedToken.symbol} on Solana, please use "Tip manually with tx hash" below.`);
         }
         txHash = await sendSolanaTip({
           provider: wallet.solanaProvider,
           rpcUrl: chainMeta.rpcUrl,
           toAddress: recipientAddress,
-          amountSol: estimatedNativeAmount,
+          amountSol: estimatedTokenAmount,
         });
       } else if (chainMeta.kind === 'bitcoin') {
         if (!wallet.bitcoinProvider) {
@@ -256,7 +281,7 @@ export const TipModal: React.FC<TipModalProps> = ({
         txHash = await sendBitcoinTip({
           provider: wallet.bitcoinProvider,
           toAddress: recipientAddress,
-          amountBtc: estimatedNativeAmount,
+          amountBtc: estimatedTokenAmount,
         });
       } else {
         throw new Error(`Direct extension tipping is not supported on ${chainMeta.name}.`);
@@ -366,7 +391,10 @@ export const TipModal: React.FC<TipModalProps> = ({
                       <button
                         key={c.id}
                         type="button"
-                        onClick={() => setSelectedChain(c.id)}
+                        onClick={() => {
+                          setSelectedChain(c.id);
+                          setSelectedTokenSymbol(c.nativeSymbol);
+                        }}
                         className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                           selectedChain === c.id
                             ? 'bg-emerald-500 text-zinc-950 shadow-sm'
@@ -379,19 +407,44 @@ export const TipModal: React.FC<TipModalProps> = ({
                   </div>
                 </div>
 
+                {/* Token Selector */}
+                {chainMeta.tokens.length > 1 && (
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-400">
+                      Token
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {chainMeta.tokens.map((t) => (
+                        <button
+                          key={t.symbol}
+                          type="button"
+                          onClick={() => setSelectedTokenSymbol(t.symbol)}
+                          className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                            selectedToken.symbol === t.symbol
+                              ? 'bg-white text-zinc-950 shadow-sm'
+                              : 'border border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10'
+                          }`}
+                        >
+                          {t.symbol}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {/* Amount */}
                 <div>
                   <div className="mb-1.5 flex items-center justify-between">
                     <label className="text-xs font-medium uppercase tracking-wider text-zinc-400">
                       Amount (USD)
                     </label>
-                    {estimatedNativeAmount ? (
+                    {estimatedTokenAmount ? (
                       <span className="font-mono text-xs text-emerald-400">
-                        ≈ {estimatedNativeAmount} {chainMeta.nativeSymbol}
+                        ≈ {estimatedTokenAmount} {selectedToken.symbol}
                       </span>
                     ) : usdValue > 0 ? (
                       <span className="font-mono text-xs text-zinc-500">
-                        Fetching {chainMeta.nativeSymbol} rate...
+                        Fetching {selectedToken.symbol} rate...
                       </span>
                     ) : null}
                   </div>

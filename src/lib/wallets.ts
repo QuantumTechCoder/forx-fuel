@@ -182,12 +182,43 @@ export function discoverWallets(): Promise<WalletOption[]> {
   });
 }
 
-function toWeiHex(amountStr: string, decimals: number): string {
+function toBaseUnits(amountStr: string, decimals: number): bigint {
   const [wholePart, fracPart = ''] = amountStr.split('.');
   const cleanWhole = wholePart.replace(/\D/g, '') || '0';
   const cleanFrac = fracPart.replace(/\D/g, '').padEnd(decimals, '0').slice(0, decimals);
-  const wei = BigInt(cleanWhole) * 10n ** BigInt(decimals) + BigInt(cleanFrac || '0');
-  return '0x' + wei.toString(16);
+  return BigInt(cleanWhole) * 10n ** BigInt(decimals) + BigInt(cleanFrac || '0');
+}
+
+async function ensureEvmChain(provider: Eip1193Provider, chain: FrontendChainMeta) {
+  if (!chain.chainIdHex) return;
+  try {
+    await provider.request({
+      method: 'wallet_switchEthereumChain',
+      params: [{ chainId: chain.chainIdHex }],
+    });
+  } catch (err: unknown) {
+    const code = (err as { code?: number })?.code;
+    if (code === 4902) {
+      await provider.request({
+        method: 'wallet_addEthereumChain',
+        params: [
+          {
+            chainId: chain.chainIdHex,
+            chainName: chain.name,
+            nativeCurrency: {
+              name: chain.nativeName,
+              symbol: chain.nativeSymbol,
+              decimals: chain.nativeDecimals,
+            },
+            rpcUrls: [chain.rpcUrl],
+            blockExplorerUrls: [chain.explorerTxBase.replace(/\/tx\/$/, '')],
+          },
+        ],
+      });
+    } else {
+      throw err;
+    }
+  }
 }
 
 export async function sendEvmNativeTip(params: {
@@ -203,38 +234,9 @@ export async function sendEvmNativeTip(params: {
     throw new Error('No wallet account selected');
   }
 
-  if (chain.chainIdHex) {
-    try {
-      await provider.request({
-        method: 'wallet_switchEthereumChain',
-        params: [{ chainId: chain.chainIdHex }],
-      });
-    } catch (err: unknown) {
-      const code = (err as { code?: number })?.code;
-      if (code === 4902) {
-        await provider.request({
-          method: 'wallet_addEthereumChain',
-          params: [
-            {
-              chainId: chain.chainIdHex,
-              chainName: chain.name,
-              nativeCurrency: {
-                name: chain.nativeName,
-                symbol: chain.nativeSymbol,
-                decimals: chain.nativeDecimals,
-              },
-              rpcUrls: [chain.rpcUrl],
-              blockExplorerUrls: [chain.explorerTxBase.replace(/\/tx\/$/, '')],
-            },
-          ],
-        });
-      } else {
-        throw err;
-      }
-    }
-  }
+  await ensureEvmChain(provider, chain);
 
-  const valueHex = toWeiHex(amount, chain.nativeDecimals);
+  const valueHex = '0x' + toBaseUnits(amount, chain.nativeDecimals).toString(16);
   const txHash = (await provider.request({
     method: 'eth_sendTransaction',
     params: [
@@ -242,6 +244,43 @@ export async function sendEvmNativeTip(params: {
         from,
         to: toAddress,
         value: valueHex,
+      },
+    ],
+  })) as string;
+
+  return txHash;
+}
+
+export async function sendEvmErc20Tip(params: {
+  provider: Eip1193Provider;
+  chain: FrontendChainMeta;
+  tokenAddress: string;
+  tokenDecimals: number;
+  toAddress: string;
+  amount: string;
+}): Promise<string> {
+  const { provider, chain, tokenAddress, tokenDecimals, toAddress, amount } = params;
+  const accounts = (await provider.request({ method: 'eth_requestAccounts' })) as string[];
+  const from = accounts?.[0];
+  if (!from) {
+    throw new Error('No wallet account selected');
+  }
+
+  await ensureEvmChain(provider, chain);
+
+  const cleanRecipient = toAddress.trim().toLowerCase().replace(/^0x/, '').padStart(64, '0');
+  const amountHex = toBaseUnits(amount, tokenDecimals).toString(16).padStart(64, '0');
+  // transfer(address,uint256) selector = 0xa9059cbb
+  const data = `0xa9059cbb${cleanRecipient}${amountHex}`;
+
+  const txHash = (await provider.request({
+    method: 'eth_sendTransaction',
+    params: [
+      {
+        from,
+        to: tokenAddress,
+        data,
+        value: '0x0',
       },
     ],
   })) as string;

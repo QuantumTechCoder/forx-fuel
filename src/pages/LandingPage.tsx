@@ -15,9 +15,9 @@ import { TipModal } from '../components/TipModal';
 import type { UserProfile } from '../types';
 
 const DEMO_PROFILE: UserProfile = {
-  username: 'satoshi',
-  displayName: 'Alex Rivera',
-  avatarUrl: 'https://avatars.githubusercontent.com/u/583231?v=4',
+  username: 'quantumtechcoder',
+  displayName: 'QuantumTechCoder',
+  avatarUrl: 'https://quantumtechcoder.is-a.dev/logo.png',
   bio: 'Building open-source Web3 tools & developer infrastructure. Fuel my late-night shipping.',
   evmAddress: '0x2cef0473f985156eDe84312Ce0BeB94B602d26E4',
   solanaAddress: 'J8Apd8yY82US1P299mMDQkVWtqcSA6ARDaRMJvE4156c',
@@ -179,7 +179,7 @@ export const LandingPage: React.FC = () => {
           <div className="lg:col-span-5">
             <div className="animate-float-slow relative rounded-3xl border border-white/10 bg-zinc-900/70 p-6 shadow-2xl backdrop-blur-xl">
               <div className="mb-4 flex items-center justify-between text-xs text-zinc-400">
-                <span className="font-mono">forx-fuel.pages.dev/tip/alex</span>
+                <span className="font-mono">forx-fuel.pages.dev/tip/quantumtechcoder</span>
                 <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-400">
                   Live Preview
                 </span>
