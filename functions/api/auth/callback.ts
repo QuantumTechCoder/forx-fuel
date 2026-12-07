@@ -1,5 +1,5 @@
 import { buildSessionCookie, signSessionToken } from '../../_lib/auth';
-import { getSql } from '../../_lib/db';
+import { ensureSchema, getSql } from '../../_lib/db';
 import { DEFAULT_BLOCKS, DEFAULT_THEME } from '../../_lib/defaults';
 import type { Env } from '../../_lib/types';
 
@@ -13,110 +13,136 @@ interface GitHubUser {
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const url = new URL(request.url);
-  const code = url.searchParams.get('code');
-  const origin = env.APP_URL || url.origin;
+  const origin = (env.APP_URL || url.origin).trim().replace(/\/+$/, '');
 
-  if (!code) {
-    return Response.redirect(`${origin}/?error=missing_code`, 302);
-  }
+  try {
+    const code = url.searchParams.get('code');
+    if (!code) {
+      return Response.redirect(`${origin}/?error=missing_code`, 302);
+    }
 
-  if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET || !env.SESSION_SECRET) {
-    return new Response('OAuth environment variables are not configured', { status: 500 });
-  }
+    if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET || !env.SESSION_SECRET) {
+      return new Response(
+        'Missing required environment variables: GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, or SESSION_SECRET',
+        { status: 500 }
+      );
+    }
 
-  const tokenRes = await fetch('https://github.com/login/oauth/access_token', {
-    method: 'POST',
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      client_id: env.GITHUB_CLIENT_ID,
-      client_secret: env.GITHUB_CLIENT_SECRET,
-      code,
-      redirect_uri: `${origin}/api/auth/callback`,
-    }),
-  });
+    const tokenRes = await fetch('https://github.com/login/oauth/access_token', {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'User-Agent': 'ForxFuel-App',
+      },
+      body: JSON.stringify({
+        client_id: env.GITHUB_CLIENT_ID.trim(),
+        client_secret: env.GITHUB_CLIENT_SECRET.trim(),
+        code,
+        redirect_uri: `${origin}/api/auth/callback`,
+      }),
+    });
 
-  const tokenData = (await tokenRes.json()) as { access_token?: string; error?: string };
-  if (!tokenData.access_token) {
-    return Response.redirect(`${origin}/?error=oauth_failed`, 302);
-  }
+    if (!tokenRes.ok) {
+      const errBody = await tokenRes.text();
+      return new Response(`GitHub token exchange failed (${tokenRes.status}): ${errBody}`, {
+        status: 502,
+      });
+    }
 
-  const userRes = await fetch('https://api.github.com/user', {
-    headers: {
-      Authorization: `Bearer ${tokenData.access_token}`,
-      Accept: 'application/vnd.github+json',
-      'User-Agent': 'ForxFuel-App',
-    },
-  });
+    const tokenData = (await tokenRes.json()) as {
+      access_token?: string;
+      error?: string;
+      error_description?: string;
+    };
+    if (!tokenData.access_token) {
+      return Response.redirect(
+        `${origin}/?error=${encodeURIComponent(tokenData.error || 'oauth_failed')}`,
+        302
+      );
+    }
 
-  if (!userRes.ok) {
-    return Response.redirect(`${origin}/?error=github_user_failed`, 302);
-  }
+    const userRes = await fetch('https://api.github.com/user', {
+      headers: {
+        Authorization: `Bearer ${tokenData.access_token}`,
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'ForxFuel-App',
+      },
+    });
 
-  const ghUser = (await userRes.json()) as GitHubUser;
-  const sql = getSql(env);
+    if (!userRes.ok) {
+      return Response.redirect(`${origin}/?error=github_user_failed`, 302);
+    }
 
-  const githubId = String(ghUser.id);
-  const cleanUsername = ghUser.login.toLowerCase().replace(/[^a-z0-9_-]/g, '');
-  const displayName = ghUser.name || ghUser.login;
-  const avatarUrl = ghUser.avatar_url || '';
-  const bio = ghUser.bio || '';
+    const ghUser = (await userRes.json()) as GitHubUser;
+    const sql = getSql(env);
+    await ensureSchema(sql);
 
-  const existing = await sql`
-    SELECT id, username FROM users WHERE github_id = ${githubId} LIMIT 1
-  `;
+    const githubId = String(ghUser.id);
+    const cleanUsername = ghUser.login.toLowerCase().replace(/[^a-z0-9_-]/g, '') || `user${githubId.slice(-4)}`;
+    const displayName = ghUser.name || ghUser.login;
+    const avatarUrl = ghUser.avatar_url || '';
+    const bio = ghUser.bio || '';
 
-  let userId: string;
-  let username: string;
-
-  if (existing.length > 0) {
-    userId = existing[0].id as string;
-    username = existing[0].username as string;
-    await sql`
-      UPDATE users
-      SET avatar_url = CASE WHEN avatar_url = '' THEN ${avatarUrl} ELSE avatar_url END,
-          updated_at = NOW()
-      WHERE id = ${userId}
+    const existing = await sql`
+      SELECT id, username FROM users WHERE github_id = ${githubId} LIMIT 1
     `;
-  } else {
-    // Ensure unique username if another user claimed the same slug
-    const collision = await sql`
-      SELECT id FROM users WHERE LOWER(username) = ${cleanUsername} LIMIT 1
-    `;
-    const finalUsername =
-      collision.length > 0 ? `${cleanUsername}-${githubId.slice(-4)}` : cleanUsername;
 
-    const inserted = await sql`
-      INSERT INTO users (github_id, username, display_name, avatar_url, bio)
-      VALUES (${githubId}, ${finalUsername}, ${displayName}, ${avatarUrl}, ${bio})
-      RETURNING id, username
-    `;
-    userId = inserted[0].id as string;
-    username = inserted[0].username as string;
+    let userId: string;
+    let username: string;
 
-    const defaultBlocks = DEFAULT_BLOCKS.map((b) =>
-      b.id === 'links'
-        ? { ...b, items: [{ label: 'GitHub', url: `https://github.com/${ghUser.login}` }] }
-        : b
-    );
+    if (existing.length > 0) {
+      userId = existing[0].id as string;
+      username = existing[0].username as string;
+      await sql`
+        UPDATE users
+        SET avatar_url = CASE WHEN avatar_url = '' THEN ${avatarUrl} ELSE avatar_url END,
+            updated_at = NOW()
+        WHERE id = ${userId}
+      `;
+    } else {
+      const collision = await sql`
+        SELECT id FROM users WHERE LOWER(username) = ${cleanUsername} LIMIT 1
+      `;
+      const finalUsername =
+        collision.length > 0 ? `${cleanUsername}-${githubId.slice(-4)}` : cleanUsername;
 
-    await sql`
-      INSERT INTO profile_configs (user_id, theme_json, blocks_json, custom_css)
-      VALUES (${userId}, ${JSON.stringify(DEFAULT_THEME)}::jsonb, ${JSON.stringify(defaultBlocks)}::jsonb, '')
-      ON CONFLICT (user_id) DO NOTHING
-    `;
+      const inserted = await sql`
+        INSERT INTO users (github_id, username, display_name, avatar_url, bio)
+        VALUES (${githubId}, ${finalUsername}, ${displayName}, ${avatarUrl}, ${bio})
+        RETURNING id, username
+      `;
+      userId = inserted[0].id as string;
+      username = inserted[0].username as string;
+
+      const defaultBlocks = DEFAULT_BLOCKS.map((b) =>
+        b.id === 'links'
+          ? { ...b, items: [{ label: 'GitHub', url: `https://github.com/${ghUser.login}` }] }
+          : b
+      );
+
+      await sql`
+        INSERT INTO profile_configs (user_id, theme_json, blocks_json, custom_css)
+        VALUES (${userId}, ${JSON.stringify(DEFAULT_THEME)}::jsonb, ${JSON.stringify(defaultBlocks)}::jsonb, '')
+        ON CONFLICT (user_id) DO NOTHING
+      `;
+    }
+
+    const sessionToken = await signSessionToken({ userId, username }, env);
+    const isSecure = origin.startsWith('https://');
+
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: `${origin}/dashboard`,
+        'Set-Cookie': buildSessionCookie(sessionToken, isSecure),
+      },
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return new Response(`ForxFuel Auth Callback Error: ${message}`, {
+      status: 500,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+    });
   }
-
-  const sessionToken = await signSessionToken({ userId, username }, env);
-  const isSecure = origin.startsWith('https://');
-
-  return new Response(null, {
-    status: 302,
-    headers: {
-      Location: `${origin}/dashboard`,
-      'Set-Cookie': buildSessionCookie(sessionToken, isSecure),
-    },
-  });
 };

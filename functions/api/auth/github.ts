@@ -6,12 +6,12 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   const url = new URL(request.url);
-  const origin = env.APP_URL || url.origin;
+  const origin = (env.APP_URL || url.origin).trim().replace(/\/+$/, '');
   const redirectUri = `${origin}/api/auth/callback`;
   const state = crypto.randomUUID();
 
   const ghUrl = new URL('https://github.com/login/oauth/authorize');
-  ghUrl.searchParams.set('client_id', env.GITHUB_CLIENT_ID);
+  ghUrl.searchParams.set('client_id', env.GITHUB_CLIENT_ID.trim());
   ghUrl.searchParams.set('redirect_uri', redirectUri);
   ghUrl.searchParams.set('scope', 'read:user user:email');
   ghUrl.searchParams.set('state', state);

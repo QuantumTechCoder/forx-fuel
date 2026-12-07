@@ -6,7 +6,6 @@ import {
   Check,
   Copy,
   ExternalLink,
-  Flame,
   History,
   LayoutDashboard,
   Loader2,
@@ -18,6 +17,7 @@ import {
   Trash2,
   Wallet,
 } from 'lucide-react';
+import { ForxLogo } from '../components/ForxLogo';
 import { ProfileRenderer } from '../components/ProfileRenderer';
 import { CHAIN_MAP } from '../lib/chains';
 import type {
@@ -174,9 +174,7 @@ export const DashboardPage: React.FC = () => {
       <aside className="flex w-full flex-col border-b border-white/10 bg-zinc-950/90 p-4 lg:w-64 lg:border-b-0 lg:border-r">
         <div className="mb-6 flex items-center justify-between px-2">
           <Link to="/" className="flex items-center gap-2 text-lg font-extrabold">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500 text-zinc-950">
-              <Flame className="h-4 w-4" />
-            </span>
+            <ForxLogo className="h-8 w-8" />
             ForxFuel
           </Link>
         </div>

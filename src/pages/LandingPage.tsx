@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   CheckCircle2,
-  Flame,
   Github,
   Layers,
   ShieldCheck,
@@ -11,6 +10,7 @@ import {
   Wallet,
   Zap,
 } from 'lucide-react';
+import { ForxLogo } from '../components/ForxLogo';
 import { TipModal } from '../components/TipModal';
 import type { UserProfile } from '../types';
 
@@ -82,9 +82,7 @@ export const LandingPage: React.FC = () => {
       {/* Top Navbar */}
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
         <Link to="/" className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500 text-zinc-950 shadow-lg shadow-emerald-500/25">
-            <Flame className="h-5 w-5" />
-          </span>
+          <ForxLogo className="h-9 w-9 shadow-lg shadow-emerald-500/20" />
           <span>ForxFuel</span>
         </Link>
 
