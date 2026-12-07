@@ -6,6 +6,8 @@ const COINS = [
   'coingecko:solana',
   'coingecko:binancecoin',
   'coingecko:polygon-ecosystem-token',
+  'coingecko:algorand',
+  'coingecko:bitcoin',
   'coingecko:usd-coin',
   'coingecko:tether',
 ];
@@ -29,6 +31,8 @@ export const onRequestGet: PagesFunction<Env> = async () => {
           SOL: c['coingecko:solana']?.price ?? 0,
           BNB: c['coingecko:binancecoin']?.price ?? 0,
           POL: c['coingecko:polygon-ecosystem-token']?.price ?? 0,
+          ALGO: c['coingecko:algorand']?.price ?? 0,
+          BTC: c['coingecko:bitcoin']?.price ?? 0,
           USDC: c['coingecko:usd-coin']?.price ?? 1,
           USDT: c['coingecko:tether']?.price ?? 1,
         },

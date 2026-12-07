@@ -11,7 +11,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ params, env }) => {
 
   const sql = getSql(env);
   const rows = await sql`
-    SELECT u.id, u.username, u.display_name, u.avatar_url, u.bio, u.evm_address, u.solana_address,
+    SELECT u.id, u.username, u.display_name, u.avatar_url, u.bio,
+           u.evm_address, u.solana_address, u.algorand_address, u.btc_address,
            p.theme_json, p.blocks_json, p.custom_css
     FROM users u
     LEFT JOIN profile_configs p ON p.user_id = u.id
@@ -49,6 +50,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ params, env }) => {
       bio: user.bio,
       evmAddress: user.evm_address,
       solanaAddress: user.solana_address,
+      algorandAddress: user.algorand_address,
+      btcAddress: user.btc_address,
       theme: { ...DEFAULT_THEME, ...((user.theme_json as Record<string, unknown>) || {}) },
       blocks: Array.isArray(user.blocks_json) ? user.blocks_json : DEFAULT_BLOCKS,
       customCss: user.custom_css || '',

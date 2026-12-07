@@ -39,7 +39,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   const users = await sql`
-    SELECT id, username, evm_address, solana_address
+    SELECT id, username, evm_address, solana_address, algorand_address, btc_address
     FROM users
     WHERE LOWER(username) = ${username}
     LIMIT 1
@@ -56,6 +56,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       txHash,
       evmAddress: (recipient.evm_address as string) || '',
       solanaAddress: (recipient.solana_address as string) || '',
+      algorandAddress: (recipient.algorand_address as string) || '',
+      btcAddress: (recipient.btc_address as string) || '',
     });
 
     const senderName = (body.senderName || '').trim().slice(0, 48);

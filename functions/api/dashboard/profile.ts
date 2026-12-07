@@ -9,6 +9,8 @@ interface UpdateProfileBody {
   bio?: string;
   evmAddress?: string;
   solanaAddress?: string;
+  algorandAddress?: string;
+  btcAddress?: string;
   theme?: Record<string, unknown>;
   blocks?: unknown[];
   customCss?: string;
@@ -56,6 +58,16 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
     return jsonResponse({ error: 'Invalid Solana wallet address' }, 400);
   }
 
+  const algorandAddress = (body.algorandAddress ?? '').trim().toUpperCase();
+  if (algorandAddress && !/^[A-Z2-7]{58}$/.test(algorandAddress)) {
+    return jsonResponse({ error: 'Invalid Algorand wallet address (must be 58 base32 chars)' }, 400);
+  }
+
+  const btcAddress = (body.btcAddress ?? '').trim();
+  if (btcAddress && !/^(bc1|[13])[a-zA-HJ-NP-Z0-9]{25,62}$/.test(btcAddress)) {
+    return jsonResponse({ error: 'Invalid Bitcoin wallet address' }, 400);
+  }
+
   const displayName = (body.displayName ?? nextUsername).trim().slice(0, 64);
   const bio = (body.bio ?? '').trim().slice(0, 500);
   const sanitizedCss = sanitizeCustomCss(body.customCss ?? '');
@@ -67,6 +79,8 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
         bio = ${bio},
         evm_address = ${evmAddress},
         solana_address = ${solanaAddress},
+        algorand_address = ${algorandAddress},
+        btc_address = ${btcAddress},
         updated_at = NOW()
     WHERE id = ${session.userId}
   `;

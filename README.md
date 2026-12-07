@@ -15,7 +15,7 @@
 - **Frontend:** React 19, Vite, TypeScript, Tailwind CSS
 - **Backend:** Cloudflare Pages Functions
 - **Database:** Neon Postgres (`@neondatabase/serverless`)
-- **Supported Networks:** Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Smart Chain, Solana
+- **Supported Networks:** Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Smart Chain, Solana, Algorand, Bitcoin
 
 ## Deployment
 

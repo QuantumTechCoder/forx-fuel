@@ -103,6 +103,8 @@ export const DashboardPage: React.FC = () => {
           bio: profile.bio,
           evmAddress: profile.evmAddress,
           solanaAddress: profile.solanaAddress,
+          algorandAddress: profile.algorandAddress,
+          btcAddress: profile.btcAddress,
           theme: profile.theme,
           blocks: profile.blocks,
           customCss: profile.customCss,
@@ -267,7 +269,10 @@ export const DashboardPage: React.FC = () => {
         {/* TAB: OVERVIEW */}
         {tab === 'overview' && (
           <div className="space-y-6">
-            {!profile.evmAddress && !profile.solanaAddress && (
+            {!profile.evmAddress &&
+              !profile.solanaAddress &&
+              !profile.algorandAddress &&
+              !profile.btcAddress && (
               <div className="flex items-center justify-between rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200">
                 <span>Add your EVM or Solana wallet address so supporters can tip you.</span>
                 <button
@@ -788,6 +793,32 @@ export const DashboardPage: React.FC = () => {
                 value={profile.solanaAddress}
                 onChange={(e) => setProfile({ ...profile, solanaAddress: e.target.value })}
                 placeholder="Solana base58 address..."
+                className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 font-mono text-sm text-white outline-none focus:border-emerald-500"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-sm font-semibold text-white">
+                Algorand Payout Address
+              </label>
+              <input
+                type="text"
+                value={profile.algorandAddress || ''}
+                onChange={(e) => setProfile({ ...profile, algorandAddress: e.target.value })}
+                placeholder="Algorand 58-character address..."
+                className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 font-mono text-sm text-white outline-none focus:border-emerald-500"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-sm font-semibold text-white">
+                Bitcoin (BTC) Payout Address
+              </label>
+              <input
+                type="text"
+                value={profile.btcAddress || ''}
+                onChange={(e) => setProfile({ ...profile, btcAddress: e.target.value })}
+                placeholder="bc1... / 1... / 3..."
                 className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 font-mono text-sm text-white outline-none focus:border-emerald-500"
               />
             </div>

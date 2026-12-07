@@ -5,7 +5,9 @@ export type SupportedChain =
   | 'optimism'
   | 'polygon'
   | 'bsc'
-  | 'solana';
+  | 'solana'
+  | 'algorand'
+  | 'bitcoin';
 
 export type ProfileLayout = 'centered' | 'split' | 'bento' | 'minimal';
 export type BackgroundType = 'solid' | 'gradient' | 'mesh' | 'image';
@@ -69,6 +71,8 @@ export interface UserProfile {
   bio: string;
   evmAddress: string;
   solanaAddress: string;
+  algorandAddress?: string;
+  btcAddress?: string;
   theme: ThemeConfig;
   blocks: ProfileBlock[];
   customCss: string;

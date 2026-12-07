@@ -13,7 +13,9 @@ export type SupportedChain =
   | 'optimism'
   | 'polygon'
   | 'bsc'
-  | 'solana';
+  | 'solana'
+  | 'algorand'
+  | 'bitcoin';
 
 export interface SessionPayload {
   userId: string;

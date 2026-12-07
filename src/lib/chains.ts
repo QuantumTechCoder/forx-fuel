@@ -3,7 +3,7 @@ import type { SupportedChain } from '../types';
 export interface FrontendChainMeta {
   id: SupportedChain;
   name: string;
-  kind: 'evm' | 'solana';
+  kind: 'evm' | 'solana' | 'algorand' | 'bitcoin';
   chainIdHex?: string;
   chainIdNum?: number;
   nativeSymbol: string;
@@ -103,6 +103,28 @@ export const CHAIN_LIST: FrontendChainMeta[] = [
     rpcUrl: 'https://api.mainnet-beta.solana.com',
     explorerTxBase: 'https://solscan.io/tx/',
     badgeColor: '#14F195',
+  },
+  {
+    id: 'algorand',
+    name: 'Algorand',
+    kind: 'algorand',
+    nativeSymbol: 'ALGO',
+    nativeName: 'Algorand',
+    nativeDecimals: 6,
+    rpcUrl: 'https://mainnet-idx.algonode.cloud/v2/transactions/',
+    explorerTxBase: 'https://allo.info/tx/',
+    badgeColor: '#00D4AA',
+  },
+  {
+    id: 'bitcoin',
+    name: 'Bitcoin',
+    kind: 'bitcoin',
+    nativeSymbol: 'BTC',
+    nativeName: 'Bitcoin',
+    nativeDecimals: 8,
+    rpcUrl: 'https://mempool.space/api/tx/',
+    explorerTxBase: 'https://mempool.space/tx/',
+    badgeColor: '#F7931A',
   },
 ];
 

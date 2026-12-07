@@ -250,11 +250,126 @@ async function verifySolanaTip(
   throw new Error('Solana transaction did not transfer SOL or USDC/USDT to this creator');
 }
 
+interface AlgorandTxResponse {
+  transaction?: {
+    sender?: string;
+    'confirmed-round'?: number;
+    'payment-transaction'?: {
+      receiver?: string;
+      amount?: number;
+    };
+    'asset-transfer-transaction'?: {
+      'asset-id'?: number;
+      receiver?: string;
+      amount?: number;
+    };
+  };
+}
+
+async function verifyAlgorandTip(
+  chainCfg: ChainConfig,
+  txHash: string,
+  recipientAddress: string
+): Promise<{ tokenSymbol: string; tokenAmount: number; senderAddress: string; llamaId: string; coingeckoId?: string }> {
+  const trimmedRecipient = recipientAddress.trim().toUpperCase();
+  if (!/^[A-Z2-7]{58}$/.test(trimmedRecipient)) {
+    throw new Error('Creator has not configured a valid Algorand payout address');
+  }
+
+  const res = await fetch(`${chainCfg.rpcUrl}${encodeURIComponent(txHash)}`);
+  if (!res.ok) {
+    throw new Error('Algorand transaction not found. Wait a few seconds and try again.');
+  }
+
+  const data = (await res.json()) as AlgorandTxResponse;
+  const tx = data.transaction;
+  if (!tx || !tx['confirmed-round']) {
+    throw new Error('Algorand transaction not confirmed yet');
+  }
+
+  const senderAddress = tx.sender || '';
+  const payment = tx['payment-transaction'];
+  if (payment && payment.receiver?.toUpperCase() === trimmedRecipient && (payment.amount ?? 0) > 0) {
+    return {
+      tokenSymbol: chainCfg.nativeSymbol,
+      tokenAmount: formatUnits(BigInt(payment.amount!), chainCfg.nativeDecimals),
+      senderAddress,
+      llamaId: chainCfg.nativeLlamaId,
+      coingeckoId: chainCfg.nativeCoingeckoId,
+    };
+  }
+
+  const assetTx = tx['asset-transfer-transaction'];
+  if (assetTx && assetTx.receiver?.toUpperCase() === trimmedRecipient && (assetTx.amount ?? 0) > 0) {
+    const token = chainCfg.tokens.find((t) => t.address === String(assetTx['asset-id']));
+    if (token) {
+      return {
+        tokenSymbol: token.symbol,
+        tokenAmount: formatUnits(BigInt(assetTx.amount!), token.decimals),
+        senderAddress,
+        llamaId: token.llamaId,
+      };
+    }
+  }
+
+  throw new Error('Algorand transaction did not transfer ALGO or USDC/USDT to this creator');
+}
+
+interface BitcoinTxResponse {
+  txid?: string;
+  vin?: Array<{ prevout?: { scriptpubkey_address?: string } }>;
+  vout?: Array<{ scriptpubkey_address?: string; value?: number }>;
+  status?: { confirmed?: boolean };
+}
+
+async function verifyBitcoinTip(
+  chainCfg: ChainConfig,
+  txHash: string,
+  recipientAddress: string
+): Promise<{ tokenSymbol: string; tokenAmount: number; senderAddress: string; llamaId: string; coingeckoId?: string }> {
+  const trimmedRecipient = recipientAddress.trim();
+  if (!trimmedRecipient) {
+    throw new Error('Creator has not configured a valid Bitcoin payout address');
+  }
+
+  const res = await fetch(`${chainCfg.rpcUrl}${encodeURIComponent(txHash)}`);
+  if (!res.ok) {
+    throw new Error('Bitcoin transaction not found. Wait a moment and try again.');
+  }
+
+  const tx = (await res.json()) as BitcoinTxResponse;
+  if (!tx.status?.confirmed) {
+    throw new Error('Bitcoin transaction is not confirmed yet. Wait for 1 confirmation and retry.');
+  }
+
+  let totalSatoshis = 0n;
+  for (const out of tx.vout || []) {
+    if (out.scriptpubkey_address === trimmedRecipient && typeof out.value === 'number' && out.value > 0) {
+      totalSatoshis += BigInt(out.value);
+    }
+  }
+
+  if (totalSatoshis <= 0n) {
+    throw new Error('Bitcoin transaction did not send BTC to this creator');
+  }
+
+  const senderAddress = tx.vin?.[0]?.prevout?.scriptpubkey_address || '';
+  return {
+    tokenSymbol: chainCfg.nativeSymbol,
+    tokenAmount: formatUnits(totalSatoshis, chainCfg.nativeDecimals),
+    senderAddress,
+    llamaId: chainCfg.nativeLlamaId,
+    coingeckoId: chainCfg.nativeCoingeckoId,
+  };
+}
+
 export async function verifyAndPriceTip(params: {
   chain: SupportedChain;
   txHash: string;
   evmAddress: string;
   solanaAddress: string;
+  algorandAddress: string;
+  btcAddress: string;
 }): Promise<VerifiedTipResult> {
   const chainCfg = CHAINS[params.chain];
   if (!chainCfg) {
@@ -262,10 +377,23 @@ export async function verifyAndPriceTip(params: {
   }
 
   const txHash = params.txHash.trim();
-  const parsed =
-    chainCfg.kind === 'evm'
-      ? await verifyEvmTip(chainCfg, txHash, params.evmAddress)
-      : await verifySolanaTip(chainCfg, txHash, params.solanaAddress);
+  let parsed: {
+    tokenSymbol: string;
+    tokenAmount: number;
+    senderAddress: string;
+    llamaId: string;
+    coingeckoId?: string;
+  };
+
+  if (chainCfg.kind === 'evm') {
+    parsed = await verifyEvmTip(chainCfg, txHash, params.evmAddress);
+  } else if (chainCfg.kind === 'solana') {
+    parsed = await verifySolanaTip(chainCfg, txHash, params.solanaAddress);
+  } else if (chainCfg.kind === 'algorand') {
+    parsed = await verifyAlgorandTip(chainCfg, txHash, params.algorandAddress);
+  } else {
+    parsed = await verifyBitcoinTip(chainCfg, txHash, params.btcAddress);
+  }
 
   const usdPrice = await fetchUsdPrice(parsed.llamaId, parsed.coingeckoId);
   const usdAmount = Math.round(parsed.tokenAmount * usdPrice * 100) / 100;

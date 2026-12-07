@@ -19,8 +19,10 @@ const DEMO_PROFILE: UserProfile = {
   displayName: 'Alex Rivera',
   avatarUrl: 'https://avatars.githubusercontent.com/u/583231?v=4',
   bio: 'Building open-source Web3 tools & developer infrastructure. Fuel my late-night shipping.',
-  evmAddress: '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045',
-  solanaAddress: 'GsbwXfJraMomNxBcjYLcG3mxkBUiyWXAB32fGbSQQRJe',
+  evmAddress: '0x2cef0473f985156eDe84312Ce0BeB94B602d26E4',
+  solanaAddress: 'J8Apd8yY82US1P299mMDQkVWtqcSA6ARDaRMJvE4156c',
+  algorandAddress: 'WBEVZPSV7OWSOT4RMOSPQ2GDMGS34ZU7NVQFY5TDZ4CETYUMQ4VWBGQTRA',
+  btcAddress: 'bc1qs2k0e4dlhj33mezlganhpcqngtp2xtfn9jd00l',
   customCss: '',
   stats: { totalUsd: 1420, tipCount: 38 },
   recentTips: [
@@ -168,7 +170,7 @@ export const LandingPage: React.FC = () => {
                 <CheckCircle2 className="h-4 w-4 text-emerald-500" /> Manual tx hash + USD conversion
               </span>
               <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-emerald-500" /> EVM + Solana
+                <CheckCircle2 className="h-4 w-4 text-emerald-500" /> EVM · Solana · Algorand · Bitcoin
               </span>
             </div>
           </div>

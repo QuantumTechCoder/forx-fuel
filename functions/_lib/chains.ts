@@ -10,7 +10,7 @@ export interface TokenSpec {
 export interface ChainConfig {
   id: SupportedChain;
   name: string;
-  kind: 'evm' | 'solana';
+  kind: 'evm' | 'solana' | 'algorand' | 'bitcoin';
   chainId?: number;
   rpcUrl: string;
   explorerTxBase: string;
@@ -190,5 +190,42 @@ export const CHAINS: Record<SupportedChain, ChainConfig> = {
         llamaId: 'coingecko:tether',
       },
     ],
+  },
+  algorand: {
+    id: 'algorand',
+    name: 'Algorand',
+    kind: 'algorand',
+    rpcUrl: 'https://mainnet-idx.algonode.cloud/v2/transactions/',
+    explorerTxBase: 'https://allo.info/tx/',
+    nativeSymbol: 'ALGO',
+    nativeDecimals: 6,
+    nativeLlamaId: 'coingecko:algorand',
+    nativeCoingeckoId: 'algorand',
+    tokens: [
+      {
+        symbol: 'USDC',
+        decimals: 6,
+        address: '31566704',
+        llamaId: 'coingecko:usd-coin',
+      },
+      {
+        symbol: 'USDT',
+        decimals: 6,
+        address: '312769',
+        llamaId: 'coingecko:tether',
+      },
+    ],
+  },
+  bitcoin: {
+    id: 'bitcoin',
+    name: 'Bitcoin',
+    kind: 'bitcoin',
+    rpcUrl: 'https://mempool.space/api/tx/',
+    explorerTxBase: 'https://mempool.space/tx/',
+    nativeSymbol: 'BTC',
+    nativeDecimals: 8,
+    nativeLlamaId: 'coingecko:bitcoin',
+    nativeCoingeckoId: 'bitcoin',
+    tokens: [],
   },
 };

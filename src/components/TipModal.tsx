@@ -42,10 +42,13 @@ export const TipModal: React.FC<TipModalProps> = ({
   onTipSuccess,
 }) => {
   const availableChains = useMemo(() => {
-    return CHAIN_LIST.filter((c) =>
-      c.kind === 'evm' ? Boolean(profile.evmAddress) : Boolean(profile.solanaAddress)
-    );
-  }, [profile.evmAddress, profile.solanaAddress]);
+    return CHAIN_LIST.filter((c) => {
+      if (c.kind === 'evm') return Boolean(profile.evmAddress);
+      if (c.kind === 'solana') return Boolean(profile.solanaAddress);
+      if (c.kind === 'algorand') return Boolean(profile.algorandAddress);
+      return Boolean(profile.btcAddress);
+    });
+  }, [profile.evmAddress, profile.solanaAddress, profile.algorandAddress, profile.btcAddress]);
 
   const [selectedChain, setSelectedChain] = useState<SupportedChain>(
     availableChains[0]?.id || 'base'
@@ -92,7 +95,7 @@ export const TipModal: React.FC<TipModalProps> = ({
 
       try {
         const llamaRes = await fetch(
-          'https://coins.llama.fi/prices/current/coingecko:ethereum,coingecko:solana,coingecko:binancecoin,coingecko:polygon-ecosystem-token,coingecko:usd-coin,coingecko:tether'
+          'https://coins.llama.fi/prices/current/coingecko:ethereum,coingecko:solana,coingecko:binancecoin,coingecko:polygon-ecosystem-token,coingecko:algorand,coingecko:bitcoin,coingecko:usd-coin,coingecko:tether'
         );
         if (llamaRes.ok) {
           const data = (await llamaRes.json()) as {
@@ -104,6 +107,8 @@ export const TipModal: React.FC<TipModalProps> = ({
             SOL: c['coingecko:solana']?.price ?? 0,
             BNB: c['coingecko:binancecoin']?.price ?? 0,
             POL: c['coingecko:polygon-ecosystem-token']?.price ?? 0,
+            ALGO: c['coingecko:algorand']?.price ?? 0,
+            BTC: c['coingecko:bitcoin']?.price ?? 0,
             USDC: c['coingecko:usd-coin']?.price ?? 1,
             USDT: c['coingecko:tether']?.price ?? 1,
           });
@@ -129,18 +134,27 @@ export const TipModal: React.FC<TipModalProps> = ({
 
   const chainMeta = CHAIN_MAP[selectedChain];
   const recipientAddress =
-    chainMeta.kind === 'evm' ? profile.evmAddress : profile.solanaAddress;
+    chainMeta.kind === 'evm'
+      ? profile.evmAddress
+      : chainMeta.kind === 'solana'
+      ? profile.solanaAddress
+      : chainMeta.kind === 'algorand'
+      ? profile.algorandAddress || ''
+      : profile.btcAddress || '';
 
   const usdValue = parseFloat(usdInput) || 0;
   const nativePrice = prices[chainMeta.nativeSymbol] || 0;
   const estimatedNativeAmount =
     nativePrice > 0 && usdValue > 0
-      ? (usdValue / nativePrice).toFixed(6).replace(/\.?0+$/, '')
+      ? (usdValue / nativePrice).toFixed(chainMeta.kind === 'bitcoin' ? 8 : 6).replace(/\.?0+$/, '')
       : '';
 
-  const hasAnyInstalledWallet = wallets.some((w) =>
-    chainMeta.kind === 'evm' ? Boolean(w.evmProvider) : Boolean(w.solanaProvider)
-  );
+  const supportsBrowserWallets = chainMeta.kind === 'evm' || chainMeta.kind === 'solana';
+  const hasAnyInstalledWallet =
+    supportsBrowserWallets &&
+    wallets.some((w) =>
+      chainMeta.kind === 'evm' ? Boolean(w.evmProvider) : Boolean(w.solanaProvider)
+    );
 
   const verifyTxOnBackend = async (txHash: string, chain: SupportedChain) => {
     setStatusText('Verifying transaction on-chain & converting to USD...');
@@ -466,7 +480,11 @@ export const TipModal: React.FC<TipModalProps> = ({
                   <form onSubmit={handleManualSubmit} className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
-                        {hasAnyInstalledWallet ? 'Manual Tip' : 'No Wallet Extension Detected'}
+                        {!supportsBrowserWallets
+                          ? `Direct ${chainMeta.name} Tip`
+                          : hasAnyInstalledWallet
+                          ? 'Manual Tip'
+                          : 'No Wallet Extension Detected'}
                       </span>
                       {hasAnyInstalledWallet && (
                         <button
@@ -503,7 +521,11 @@ export const TipModal: React.FC<TipModalProps> = ({
                         placeholder={
                           chainMeta.kind === 'evm'
                             ? 'Paste 0x... transaction hash'
-                            : 'Paste Solana transaction signature'
+                            : chainMeta.kind === 'solana'
+                            ? 'Paste Solana transaction signature'
+                            : chainMeta.kind === 'algorand'
+                            ? 'Paste Algorand transaction ID'
+                            : 'Paste Bitcoin transaction ID (txid)'
                         }
                         className="flex-1 rounded-xl border border-white/10 bg-black/40 px-3 py-2 font-mono text-xs text-white placeholder-zinc-500 outline-none focus:border-emerald-500"
                       />

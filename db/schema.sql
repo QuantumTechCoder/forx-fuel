@@ -9,6 +9,8 @@ CREATE TABLE IF NOT EXISTS users (
   bio TEXT NOT NULL DEFAULT '',
   evm_address TEXT NOT NULL DEFAULT '',
   solana_address TEXT NOT NULL DEFAULT '',
+  algorand_address TEXT NOT NULL DEFAULT '',
+  btc_address TEXT NOT NULL DEFAULT '',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
