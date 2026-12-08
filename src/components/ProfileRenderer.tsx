@@ -125,21 +125,24 @@ export const ProfileRenderer: React.FC<ProfileRendererProps> = ({
             {block.title || 'Links'}
           </h3>
           <div className="space-y-2">
-            {block.items.map((item, idx) => (
-              <a
-                key={idx}
-                href={item.url}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm font-medium transition hover:bg-white/10"
-              >
-                <span className="flex items-center gap-2">
-                  <Link2 className="h-4 w-4" style={{ color: theme.accentColor }} />
-                  {item.label}
-                </span>
-                <ExternalLink className="h-3.5 w-3.5 opacity-60" />
-              </a>
-            ))}
+            {block.items.map((item, idx) => {
+              const safeUrl = /^https?:\/\//i.test(item.url) ? item.url : '#';
+              return (
+                <a
+                  key={idx}
+                  href={safeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm font-medium transition hover:bg-white/10"
+                >
+                  <span className="flex items-center gap-2">
+                    <Link2 className="h-4 w-4" style={{ color: theme.accentColor }} />
+                    {item.label}
+                  </span>
+                  <ExternalLink className="h-3.5 w-3.5 opacity-60" />
+                </a>
+              );
+            })}
           </div>
         </div>
       );

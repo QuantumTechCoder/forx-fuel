@@ -16,5 +16,21 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   ghUrl.searchParams.set('scope', 'read:user user:email');
   ghUrl.searchParams.set('state', state);
 
-  return Response.redirect(ghUrl.toString(), 302);
+  const isSecure = origin.startsWith('https://');
+  const stateCookie = [
+    `forxfuel_oauth_state=${encodeURIComponent(state)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    'Max-Age=600',
+    ...(isSecure ? ['Secure'] : []),
+  ].join('; ');
+
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: ghUrl.toString(),
+      'Set-Cookie': stateCookie,
+    },
+  });
 };

@@ -7,6 +7,7 @@
 [![Live App](https://img.shields.io/badge/Live-forx--fuel.pages.dev-10b981?style=for-the-badge)](https://forx-fuel.pages.dev)
 [![Networks](https://img.shields.io/badge/Networks-9%20Chains-0ea5e9?style=for-the-badge)](#supported-networks--tokens)
 [![Platform Fee](https://img.shields.io/badge/Platform%20Fee-0%25-8b5cf6?style=for-the-badge)](#how-it-works)
+[![License: MIT](https://img.shields.io/badge/License-MIT-zinc?style=for-the-badge)](LICENSE)
 
 **[Open ForxFuel](https://forx-fuel.pages.dev)** · **[Try Live Tip Modal](https://forx-fuel.pages.dev)**
 

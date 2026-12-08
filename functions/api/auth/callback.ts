@@ -1,4 +1,4 @@
-import { buildSessionCookie, signSessionToken } from '../../_lib/auth';
+import { buildSessionCookie, getCookieValue, signSessionToken } from '../../_lib/auth';
 import { ensureSchema, getSql } from '../../_lib/db';
 import { DEFAULT_BLOCKS, DEFAULT_THEME } from '../../_lib/defaults';
 import type { Env } from '../../_lib/types';
@@ -17,8 +17,15 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
 
   try {
     const code = url.searchParams.get('code');
+    const returnedState = url.searchParams.get('state');
+    const expectedState = getCookieValue(request, 'forxfuel_oauth_state');
+
     if (!code) {
       return Response.redirect(`${origin}/?error=missing_code`, 302);
+    }
+
+    if (!returnedState || !expectedState || returnedState !== expectedState) {
+      return Response.redirect(`${origin}/?error=invalid_oauth_state`, 302);
     }
 
     if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET || !env.SESSION_SECRET) {
@@ -130,13 +137,23 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
 
     const sessionToken = await signSessionToken({ userId, username }, env);
     const isSecure = origin.startsWith('https://');
+    const clearStateCookie = [
+      'forxfuel_oauth_state=',
+      'Path=/',
+      'HttpOnly',
+      'SameSite=Lax',
+      'Max-Age=0',
+      ...(isSecure ? ['Secure'] : []),
+    ].join('; ');
+
+    const headers = new Headers();
+    headers.set('Location', `${origin}/dashboard`);
+    headers.append('Set-Cookie', buildSessionCookie(sessionToken, isSecure));
+    headers.append('Set-Cookie', clearStateCookie);
 
     return new Response(null, {
       status: 302,
-      headers: {
-        Location: `${origin}/dashboard`,
-        'Set-Cookie': buildSessionCookie(sessionToken, isSecure),
-      },
+      headers,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
