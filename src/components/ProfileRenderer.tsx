@@ -9,12 +9,28 @@ interface ProfileRendererProps {
   isPreview?: boolean;
 }
 
+const ALLOWED_FONTS = new Set([
+  'Plus Jakarta Sans',
+  'Inter',
+  'Space Grotesk',
+  'Outfit',
+  'JetBrains Mono',
+]);
+
 export const ProfileRenderer: React.FC<ProfileRendererProps> = ({
   profile,
   onTipClick,
   isPreview = false,
 }) => {
   const { theme, blocks } = profile;
+  const safeFont = ALLOWED_FONTS.has(theme.fontFamily)
+    ? theme.fontFamily
+    : 'Plus Jakarta Sans';
+  const safeBgImage =
+    theme.backgroundImageUrl && /^https?:\/\/[^\s"'()<>]+$/i.test(theme.backgroundImageUrl)
+      ? theme.backgroundImageUrl
+      : '';
+  const safeCustomCss = (profile.customCss || '').replace(/[<>]/g, '');
   const totalUsd = profile.stats?.totalUsd ?? 0;
   const tipCount = profile.stats?.tipCount ?? 0;
   const goalPct =
@@ -23,7 +39,7 @@ export const ProfileRenderer: React.FC<ProfileRendererProps> = ({
       : 0;
 
   const bgStyle: React.CSSProperties = {
-    fontFamily: `'${theme.fontFamily}', 'Plus Jakarta Sans', sans-serif`,
+    fontFamily: `'${safeFont}', 'Plus Jakarta Sans', sans-serif`,
     color: theme.textColor,
   };
 
@@ -31,8 +47,8 @@ export const ProfileRenderer: React.FC<ProfileRendererProps> = ({
     bgStyle.backgroundColor = theme.backgroundColor;
   } else if (theme.backgroundType === 'gradient') {
     bgStyle.backgroundImage = theme.backgroundGradient;
-  } else if (theme.backgroundType === 'image' && theme.backgroundImageUrl) {
-    bgStyle.backgroundImage = `linear-gradient(rgba(9,9,11,0.55), rgba(9,9,11,0.72)), url(${theme.backgroundImageUrl})`;
+  } else if (theme.backgroundType === 'image' && safeBgImage) {
+    bgStyle.backgroundImage = `linear-gradient(rgba(9,9,11,0.55), rgba(9,9,11,0.72)), url("${safeBgImage}")`;
     bgStyle.backgroundSize = 'cover';
     bgStyle.backgroundPosition = 'center';
   } else {
@@ -278,7 +294,7 @@ export const ProfileRenderer: React.FC<ProfileRendererProps> = ({
         isPreview ? 'min-h-[640px] rounded-2xl p-5' : 'min-h-screen px-4 py-12'
       }`}
     >
-      {profile.customCss && <style>{profile.customCss}</style>}
+      {safeCustomCss && <style>{safeCustomCss}</style>}
 
       {theme.layout === 'split' ? (
         <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6 md:grid-cols-12">

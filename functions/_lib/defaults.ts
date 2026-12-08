@@ -63,8 +63,11 @@ export function sanitizeCustomCss(css: string): string {
   if (!css) return '';
   return css
     .slice(0, 8000)
+    .replace(/[<>]/g, '')
     .replace(/@import\b/gi, '/* blocked */')
     .replace(/expression\s*\(/gi, '/* blocked */(')
     .replace(/javascript\s*:/gi, '/* blocked */:')
-    .replace(/<\/style/gi, '');
+    .replace(/behavior\s*:/gi, '/* blocked */:')
+    .replace(/-moz-binding\s*:/gi, '/* blocked */:')
+    .replace(/url\s*\(/gi, '/* blocked */(');
 }

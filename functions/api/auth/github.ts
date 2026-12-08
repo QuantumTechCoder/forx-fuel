@@ -13,7 +13,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const ghUrl = new URL('https://github.com/login/oauth/authorize');
   ghUrl.searchParams.set('client_id', env.GITHUB_CLIENT_ID.trim());
   ghUrl.searchParams.set('redirect_uri', redirectUri);
-  ghUrl.searchParams.set('scope', 'read:user user:email');
+  ghUrl.searchParams.set('scope', 'read:user');
   ghUrl.searchParams.set('state', state);
 
   const isSecure = origin.startsWith('https://');

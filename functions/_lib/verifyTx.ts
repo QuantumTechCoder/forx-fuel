@@ -215,7 +215,7 @@ async function verifySolanaTip(
 
   const result = await rpcCall<SolanaTxResult | null>(chainCfg.rpcUrl, 'getTransaction', [
     txHash,
-    { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 },
+    { encoding: 'jsonParsed', commitment: 'finalized', maxSupportedTransactionVersion: 0 },
   ]);
 
   if (!result || !result.meta) {
@@ -350,7 +350,7 @@ async function verifyBitcoinTip(
   recipientAddress: string
 ): Promise<{ tokenSymbol: string; tokenAmount: number; senderAddress: string; llamaId: string; coingeckoId?: string }> {
   const trimmedRecipient = recipientAddress.trim();
-  if (!trimmedRecipient) {
+  if (!/^(bc1|[13])[a-zA-HJ-NP-Z0-9]{25,62}$/.test(trimmedRecipient)) {
     throw new Error('Creator has not configured a valid Bitcoin payout address');
   }
 
@@ -398,7 +398,11 @@ export async function verifyAndPriceTip(params: {
     throw new Error('Unsupported blockchain network');
   }
 
-  const txHash = params.txHash.trim();
+  const rawHash = params.txHash.trim();
+  const txHash =
+    chainCfg.kind === 'evm' || chainCfg.kind === 'bitcoin'
+      ? rawHash.toLowerCase()
+      : rawHash;
   let parsed: {
     tokenSymbol: string;
     tokenAmount: number;

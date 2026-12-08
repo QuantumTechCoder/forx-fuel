@@ -51,10 +51,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     });
 
     if (!tokenRes.ok) {
-      const errBody = await tokenRes.text();
-      return new Response(`GitHub token exchange failed (${tokenRes.status}): ${errBody}`, {
-        status: 502,
-      });
+      return Response.redirect(`${origin}/?error=github_token_failed`, 302);
     }
 
     const tokenData = (await tokenRes.json()) as {
@@ -155,9 +152,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
       status: 302,
       headers,
     });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    return new Response(`ForxFuel Auth Callback Error: ${message}`, {
+  } catch {
+    return new Response('Authentication callback failed. Please try again.', {
       status: 500,
       headers: { 'Content-Type': 'text/plain; charset=utf-8' },
     });

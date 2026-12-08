@@ -1,4 +1,4 @@
-import { buildSessionCookie, getSessionUser, jsonResponse, signSessionToken } from '../../_lib/auth';
+import { buildSessionCookie, getIsSecure, getSessionUser, jsonResponse, signSessionToken } from '../../_lib/auth';
 import { getSql } from '../../_lib/db';
 import { sanitizeCustomCss } from '../../_lib/defaults';
 import type { Env } from '../../_lib/types';
@@ -106,7 +106,7 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
   const extraHeaders: Record<string, string> = {};
   if (nextUsername !== session.username) {
     const token = await signSessionToken({ userId: session.userId, username: nextUsername }, env);
-    const isSecure = new URL(request.url).protocol === 'https:';
+    const isSecure = getIsSecure(request, env);
     extraHeaders['Set-Cookie'] = buildSessionCookie(token, isSecure);
   }
 

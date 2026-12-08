@@ -21,12 +21,17 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   const username = (body.username || '').trim().toLowerCase();
-  const txHash = (body.txHash || '').trim();
+  const rawTxHash = (body.txHash || '').trim();
   const chain = body.chain;
 
-  if (!username || !txHash || !chain || !CHAINS[chain]) {
+  if (!username || !rawTxHash || !chain || !CHAINS[chain]) {
     return jsonResponse({ error: 'username, chain, and txHash are required' }, 400);
   }
+
+  const txHash =
+    CHAINS[chain].kind === 'evm' || CHAINS[chain].kind === 'bitcoin'
+      ? rawTxHash.toLowerCase()
+      : rawTxHash;
 
   const sql = getSql(env);
 

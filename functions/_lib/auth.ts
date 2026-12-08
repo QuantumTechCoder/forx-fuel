@@ -71,10 +71,19 @@ export function getCookieValue(request: Request, name: string): string | null {
   for (const part of parts) {
     const [k, ...rest] = part.trim().split('=');
     if (k === name) {
-      return decodeURIComponent(rest.join('='));
+      try {
+        return decodeURIComponent(rest.join('='));
+      } catch {
+        return null;
+      }
     }
   }
   return null;
+}
+
+export function getIsSecure(request: Request, env: Env): boolean {
+  const origin = (env.APP_URL || new URL(request.url).origin).trim();
+  return origin.startsWith('https://');
 }
 
 export async function getSessionUser(request: Request, env: Env): Promise<SessionPayload | null> {
